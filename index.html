@@ -3,77 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pen Translate PDF</title>
+<title>PenTranslate – English to Bangla PDF reader</title>
+<meta name="description" content="Underline any English word, phrase or sentence in a PDF with a pen and instantly see its Bangla meaning. Works with scanned PDFs too.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Cpath d='M18 44l4-12 18-18 8 8-18 18z' fill='%23fff'/%3E%3Cpath d='M14 52h36' stroke='%23fbbf24' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#eef0f3;--panel:#fff;--ink:#1d2433;--muted:#6b7385;--accent:#2f6fed;--line:#d9dde5}
-  @media (prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1d2128;--ink:#e8eaf0;--muted:#9099ab;--accent:#6c9bff;--line:#2d333d}}
+  :root{
+    --bg:#f3f4f8;--panel:#ffffff;--ink:#161a26;--muted:#667085;--line:#e3e6ee;
+    --accent:#4f46e5;--accent-ink:#ffffff;--accent-soft:#eef0ff;--danger:#b3261e;
+    --shadow:0 10px 30px rgba(20,24,40,.18);--radius:12px;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0f1218;--panel:#181c25;--ink:#eceef5;--muted:#98a1b3;--line:#2a3040;
+    --accent:#818cf8;--accent-ink:#0f1218;--accent-soft:#222744;--danger:#f2877f;
+    --shadow:0 10px 30px rgba(0,0,0,.55);
+  }}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,Segoe UI,sans-serif;display:flex;flex-direction:column}
-  header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-  button,.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
-  button:hover,.btn:hover{border-color:var(--accent)}
-  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
-  .sw{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid transparent}
-  .sw.on{border-color:var(--ink);background-clip:content-box}
-  #main{flex:1;display:flex;min-height:0}
-  #viewer{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
-  #empty{margin:auto;text-align:center;color:var(--muted);max-width:420px}
-  #empty h2{color:var(--ink);margin:0 0 6px}
-  .page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);flex:none}
+  body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+  svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  button,.btn{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:9px;padding:7px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s}
+  button:hover,.btn:hover{background:var(--accent-soft)}
+  button:focus-visible,.btn:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+  button:disabled{opacity:.4;cursor:default}
+  .primary{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .primary:hover{background:var(--accent);filter:brightness(1.08)}
+  .outline{border-color:var(--line)}
+
+  /* ---- top bar ---- */
+  .top{display:flex;align-items:center;gap:14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:6px}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+  .brand b{display:block;font-size:15px;letter-spacing:-.01em}
+  .brand small{display:block;color:var(--muted);font-size:11.5px;margin-top:-2px}
+  .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1}
+  .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}
+  .seg button{padding:6px 12px;border-radius:8px}
+  .seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--accent);font-weight:600}
+  .grp{display:flex;align-items:center;gap:2px}
+  .vr{width:1px;height:24px;background:var(--line)}
+  .sw{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);margin:0 2px}
+  .sw:hover{background:inherit;transform:scale(1.12)}
+  .sw.on{box-shadow:0 0 0 2px var(--ink)}
+  #zv{min-width:44px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+  .right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .count{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:11px;padding:0 6px;min-width:18px;text-align:center;font-weight:600}
+  .count:empty{display:none}
+
+  /* ---- workspace ---- */
+  #main{flex:1;display:flex;min-height:0;position:relative}
+  #viewer{flex:1;overflow:auto;padding:20px 16px 70px;display:flex;flex-direction:column;align-items:center;gap:16px;scroll-behavior:smooth}
+  .page{position:relative;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.22);flex:none;border-radius:2px}
   .page canvas.pdf{display:block}
   .textLayer{position:absolute;inset:0;overflow:hidden;line-height:1}
-  .textLayer span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text}
-  .textLayer ::selection{background:rgba(47,111,237,.35)}
-  .textLayer span{font-family:Arial,sans-serif}
-  .ocr{position:absolute;top:8px;left:8px;z-index:5;background:#1d2433;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;opacity:.9;pointer-events:none}
+  .textLayer span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text;font-family:Arial,sans-serif}
+  .textLayer ::selection{background:rgba(79,70,229,.32)}
   canvas.ink{position:absolute;inset:0;pointer-events:none}
   body.pen canvas.ink{pointer-events:auto;cursor:crosshair}
-  #side{width:290px;background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column}
+  .ocr{position:absolute;top:10px;left:10px;z-index:5;background:#161a26;color:#fff;font-size:12px;padding:5px 11px 5px 9px;border-radius:999px;display:flex;align-items:center;gap:8px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .ocr.err{background:var(--danger)}
+  .spin{width:12px;height:12px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+  .ocr.err .spin{display:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---- start screen ---- */
+  #empty{margin:auto;width:min(560px,100%);text-align:center}
+  .drop{background:var(--panel);border:2px dashed var(--line);border-radius:18px;padding:38px 28px;transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .ic{width:56px;height:56px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:0 auto 14px}
+  .drop .ic svg{width:28px;height:28px}
+  .drop h1{font-size:22px;margin:0 0 6px;letter-spacing:-.02em}
+  .drop p{margin:0 0 18px;color:var(--muted)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;text-align:left}
+  .steps div{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;font-size:12.5px;color:var(--muted)}
+  .steps b{display:block;color:var(--ink);margin-bottom:2px;font-size:13px}
+  .note{margin-top:14px;color:var(--muted);font-size:12px}
+  @media(max-width:560px){.steps{grid-template-columns:1fr}}
+
+  /* ---- page pill ---- */
+  #pill{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px;border-radius:999px;display:none;align-items:center;gap:4px;box-shadow:var(--shadow);z-index:10}
+  #pill.show{display:flex}
+  #pill button{color:var(--bg);padding:4px 6px;border-radius:999px}
+  #pill button:hover{background:rgba(128,128,128,.3)}
+  #pill span{padding:0 8px;font-variant-numeric:tabular-nums;font-size:13px}
+
+  /* ---- word list drawer ---- */
+  #side{width:320px;background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column}
   #side.show{display:flex}
-  #side h3{margin:0;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;align-items:center}
-  #vocab{flex:1;overflow:auto}
-  .v{padding:8px 12px;border-bottom:1px solid var(--line)}
-  .v b{display:block}
-  .v .bn{font-family:'Noto Sans Bengali','Nirmala UI','Vrinda',sans-serif;color:var(--accent);font-size:15px}
-  .v .x{float:right;border:0;background:none;color:var(--muted);padding:0 4px}
-  #pop{position:fixed;z-index:50;max-width:380px;min-width:220px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:12px 14px;display:none}
-  #pop .en{color:var(--muted);font-size:13px;max-height:80px;overflow:auto}
-  #pop .bn{font-family:'Noto Sans Bengali','Nirmala UI','Vrinda',sans-serif;font-size:19px;margin:6px 0;max-height:240px;overflow:auto}
-  #pop .alt{font-size:12.5px;color:var(--muted);font-family:'Noto Sans Bengali','Nirmala UI',sans-serif}
-  #pop .row{display:flex;gap:6px;margin-top:8px}
-  #pop .row button{padding:3px 8px;font-size:12.5px}
-  #hint{color:var(--muted);font-size:12.5px;margin-left:auto}
+  #side header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+  #side h3{margin:0;font-size:15px}
+  #vocab{flex:1;overflow:auto;padding:8px}
+  .v{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;position:relative}
+  .v b{display:block;padding-right:24px;word-break:break-word}
+  .v .bn{font-family:'Noto Sans Bengali','Nirmala UI','Vrinda',sans-serif;color:var(--accent);font-size:16px;margin-top:2px}
+  .v .x{position:absolute;top:6px;right:6px;padding:3px;color:var(--muted)}
+  .vempty{color:var(--muted);text-align:center;padding:28px 12px}
+  #side footer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+  #side footer button{flex:1;justify-content:center}
+  @media(max-width:760px){#side.show{position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:var(--shadow);width:min(320px,90vw)}}
+
+  /* ---- translation popup ---- */
+  #pop{position:fixed;z-index:60;width:min(400px,calc(100vw - 16px));background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:none;overflow:hidden}
+  #pop .hd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  #pop .bd{padding:12px 14px}
+  #pop .en{color:var(--muted);font-size:13px;max-height:84px;overflow:auto;word-break:break-word}
+  #pop .bn{font-family:'Noto Sans Bengali','Nirmala UI','Vrinda',sans-serif;font-size:21px;line-height:1.5;margin:8px 0 4px;max-height:240px;overflow:auto}
+  #pop .bn.load{color:var(--muted);font-size:15px}
+  #pop .alt{font-size:12.5px;color:var(--muted);font-family:'Noto Sans Bengali','Nirmala UI',sans-serif;margin-top:3px}
+  #pop .alt b{color:var(--ink);font-family:Inter,system-ui,sans-serif;font-weight:600}
+  #pop .ft{display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--line)}
+  #pop .ft button{font-size:12.5px;padding:5px 9px}
+
+  #toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-10px);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:80;font-size:13px}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;left:-9999px}
 </style>
 </head>
 <body class="pen">
-<header>
-  <label class="btn">Open PDF<input id="file" type="file" accept="application/pdf" hidden></label>
-  <span class="sep"></span>
-  <button id="tPen" class="on" title="Draw under words (P)">✏️ Pen</button>
-  <button id="tSel" title="Select text normally (S)">🔤 Select</button>
-  <button id="undo" title="Ctrl+Z">↶ Undo</button>
-  <button id="clear">Clear marks</button>
-  <span class="sep"></span>
-  <button class="sw on" data-c="#e53935" style="background:#e53935"></button>
-  <button class="sw" data-c="#1e88e5" style="background:#1e88e5"></button>
-  <button class="sw" data-c="#43a047" style="background:#43a047"></button>
-  <button class="sw" data-c="#fb8c00" style="background:#fb8c00"></button>
-  <span class="sep"></span>
-  <button id="zout">−</button><span id="zv">130%</span><button id="zin">+</button>
-  <span class="sep"></span>
-  <button id="vtog">📒 Word list</button>
-  <span id="hint">Underline a word or sentence with the pen → Bangla appears</span>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M9 4H7a2 2 0 0 0-2 2v0M15 4h2a2 2 0 0 1 2 2v0M12 4v16M9 20H7a2 2 0 0 1-2-2v0M15 20h2a2 2 0 0 0 2-2v0"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v12m-6-6 6 6 6-6"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-up2" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-dn2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg><use href="#i-pen"/></svg></div>
+    <div><b>PenTranslate</b><small>English → বাংলা for PDFs</small></div>
+  </div>
+
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Tool">
+      <button id="tPen" class="on" title="Pen: draw under text to translate (P)"><svg><use href="#i-pen"/></svg>Pen</button>
+      <button id="tSel" title="Select text and translate (S)"><svg><use href="#i-cursor"/></svg>Select</button>
+    </div>
+    <div class="grp" role="group" aria-label="Pen colour">
+      <button class="sw on" data-c="#e53935" style="background:#e53935" aria-label="Red"></button>
+      <button class="sw" data-c="#1e88e5" style="background:#1e88e5" aria-label="Blue"></button>
+      <button class="sw" data-c="#43a047" style="background:#43a047" aria-label="Green"></button>
+      <button class="sw" data-c="#fb8c00" style="background:#fb8c00" aria-label="Orange"></button>
+    </div>
+    <span class="vr"></span>
+    <div class="grp">
+      <button id="undo" title="Undo last mark (Ctrl+Z)" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
+      <button id="clear" title="Clear all marks" aria-label="Clear marks"><svg><use href="#i-trash"/></svg></button>
+    </div>
+    <span class="vr"></span>
+    <div class="grp">
+      <button id="zout" title="Zoom out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button>
+      <span id="zv">130%</span>
+      <button id="zin" title="Zoom in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button>
+    </div>
+  </div>
+
+  <div class="right">
+    <button id="vtog" class="outline" title="Saved words"><svg><use href="#i-book"/></svg>Words <span id="vc" class="count"></span></button>
+    <label class="btn primary"><svg><use href="#i-up"/></svg>Open PDF<input id="file" type="file" accept="application/pdf" class="sr"></label>
+  </div>
 </header>
+
 <div id="main">
-  <div id="viewer"><div id="empty"><h2>Open a PDF to start</h2>Pick the ✏️ Pen, drag under any English word, phrase or line, and release. The Bangla meaning pops up and is saved in your word list.</div></div>
-  <aside id="side">
-    <h3>Word list <span><button id="csv">Export CSV</button> <button id="wipe">Clear</button></span></h3>
+  <div id="viewer">
+    <div id="empty">
+      <div class="drop" id="drop">
+        <div class="ic"><svg><use href="#i-up"/></svg></div>
+        <h1>Read English PDFs in Bangla</h1>
+        <p>Drop a PDF here, or choose one from your computer.</p>
+        <label class="btn primary"><svg><use href="#i-up"/></svg>Choose PDF<input id="file2" type="file" accept="application/pdf" class="sr"></label>
+      </div>
+      <div class="steps">
+        <div><b>1 · Pick the pen</b>Choose a colour you like.</div>
+        <div><b>2 · Underline</b>Drag under a word, phrase or line.</div>
+        <div><b>3 · Learn</b>See the Bangla meaning and save it.</div>
+      </div>
+      <p class="note">Your PDF stays in your browser. Only the text you underline is sent to a translation service. Scanned PDFs are read with OCR.</p>
+    </div>
+  </div>
+
+  <div id="pill"><button id="pPrev" aria-label="Previous page"><svg><use href="#i-up2"/></svg></button><span id="pTxt">Page 1 / 1</span><button id="pNext" aria-label="Next page"><svg><use href="#i-dn2"/></svg></button></div>
+
+  <aside id="side" aria-label="Saved words">
+    <header><h3>Saved words</h3><button id="vclose" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
     <div id="vocab"></div>
+    <footer>
+      <button id="csv" class="outline"><svg><use href="#i-dl"/></svg>Export CSV</button>
+      <button id="wipe" class="outline"><svg><use href="#i-trash"/></svg>Clear all</button>
+    </footer>
   </aside>
 </div>
-<div id="pop"></div>
+
+<div id="pop" role="dialog" aria-live="polite"></div>
+<div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
@@ -82,25 +213,41 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
 
 const $ = s => document.querySelector(s);
 const viewer = $('#viewer'), pop = $('#pop');
+const icon = n => `<svg><use href="#i-${n}"/></svg>`;
 let pdf = null, scale = 1.3, tool = 'pen', color = '#e53935';
-let strokes = {};          // pageNum -> [{c, pts:[[x,y]...] normalized by scale, en, bn}]
+let strokes = {};          // pageNum -> [{c, pts:[[x,y]...] (divided by scale), en, bn}]
 let pageEls = [];
 const cache = new Map();
 let vocab = [];
-try { vocab = JSON.parse(localStorage.getItem('pt-vocab') || '[]'); } catch(e) {}
-const saveVocab = () => { try { localStorage.setItem('pt-vocab', JSON.stringify(vocab)); } catch(e) {} };
+try { vocab = JSON.parse(localStorage.getItem('pt-vocab') || '[]'); } catch (e) {}
+const saveVocab = () => { try { localStorage.setItem('pt-vocab', JSON.stringify(vocab)); } catch (e) {} };
 
-/* ---------- PDF loading & rendering ---------- */
-$('#file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  await loadPdf(await f.arrayBuffer());
-});
-async function loadPdf(buf) {
-  pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-  strokes = {};
-  await buildPages();
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
+/* ---------- Opening a PDF ---------- */
+async function openFile(f) {
+  if (!f) return;
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { toast('Please choose a PDF file'); return; }
+  viewer.innerHTML = '<div id="empty"><div class="drop"><h1>Loading…</h1></div></div>';
+  try { await loadPdf(await f.arrayBuffer()); }
+  catch (e) { console.error(e); toast('Could not open that PDF'); viewer.innerHTML = ''; viewer.appendChild(emptyEl); }
+}
+const emptyEl = $('#empty');
+async function loadPdf(buf) {
+  pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  strokes = {}; ocrCache.clear();
+  await buildPages();
+}
+$('#file').addEventListener('change', e => { openFile(e.target.files[0]); e.target.value = ''; });
+$('#file2').addEventListener('change', e => { openFile(e.target.files[0]); e.target.value = ''; });
+['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); const d = $('#drop'); d && d.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); const d = $('#drop'); d && d.classList.remove('over'); }));
+document.addEventListener('drop', e => openFile(e.dataTransfer.files[0]));
+
+/* ---------- Rendering ---------- */
 const io = new IntersectionObserver(es => es.forEach(en => {
   if (en.isIntersecting && !en.target._done) renderPage(en.target);
 }), { root: viewer, rootMargin: '600px' });
@@ -115,6 +262,7 @@ async function buildPages() {
     el.style.width = vp.width + 'px'; el.style.height = vp.height + 'px';
     viewer.appendChild(el); pageEls.push(el); io.observe(el);
   }
+  $('#pill').classList.add('show'); updatePill();
 }
 
 async function renderPage(el) {
@@ -126,12 +274,11 @@ async function renderPage(el) {
   cv.width = vp.width * dpr; cv.height = vp.height * dpr;
   cv.style.width = vp.width + 'px'; cv.style.height = vp.height + 'px';
   el.appendChild(cv);
-  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr,0,0,dpr,0,0] : null }).promise;
+  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
 
   const tl = document.createElement('div'); tl.className = 'textLayer'; el.appendChild(tl);
   const tc = await page.getTextContent();
   await pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] }).promise;
-
   if (!tc.items.some(i => i.str && i.str.trim())) ocrPage(page, el, tl, n);   // scanned page → OCR
 
   const ink = document.createElement('canvas'); ink.className = 'ink';
@@ -144,28 +291,28 @@ async function renderPage(el) {
 
 /* ---------- OCR for scanned / image-only pages ---------- */
 const OCR_S = 2.5, ocrCache = new Map();
-let ocrWorker = null, ocrChain = Promise.resolve();
-let ocrBadge = null;
+let ocrWorker = null, ocrChain = Promise.resolve(), ocrBadge = null;
+const setBadge = (b, txt, err) => { b.innerHTML = '<span class="spin"></span><span></span>'; b.lastChild.textContent = txt; b.classList.toggle('err', !!err); };
 const getWorker = () => ocrWorker || (ocrWorker = Tesseract.createWorker('eng', 1, {
-  logger: m => { if (ocrBadge && m.progress != null) ocrBadge.textContent = 'Reading scanned page: ' + m.status + ' ' + Math.round(m.progress*100) + '%'; }
+  logger: m => { if (ocrBadge && m.progress != null && ocrBadge.isConnected) ocrBadge.lastChild.textContent = 'Reading scanned page · ' + Math.round(m.progress * 100) + '%'; }
 }));
 
 function ocrPage(page, el, tl, n) {
   const badge = document.createElement('div'); badge.className = 'ocr';
-  badge.textContent = 'Scanned page — reading text (OCR)…'; el.appendChild(badge);
+  setBadge(badge, 'Scanned page · waiting to read…'); el.appendChild(badge);
   const apply = words => {
     const k = scale / OCR_S;
     for (const wd of words) {
       const b = wd.bbox, s = document.createElement('span');
-      s.textContent = wd.text; s.style.left = b.x0*k + 'px'; s.style.top = b.y0*k + 'px';
-      s.style.fontSize = (b.y1-b.y0)*k + 'px'; tl.appendChild(s);
-      const w = s.offsetWidth; if (w) s.style.transform = 'scaleX(' + ((b.x1-b.x0)*k / w) + ')';
+      s.textContent = wd.text; s.style.left = b.x0 * k + 'px'; s.style.top = b.y0 * k + 'px';
+      s.style.fontSize = (b.y1 - b.y0) * k + 'px'; tl.appendChild(s);
+      const w = s.offsetWidth; if (w) s.style.transform = 'scaleX(' + ((b.x1 - b.x0) * k / w) + ')';
     }
   };
   if (ocrCache.has(n)) { apply(ocrCache.get(n)); badge.remove(); return; }
   el._ocrPending = true;
   ocrChain = ocrChain.then(async () => {
-    ocrBadge = badge; badge.textContent = 'Reading scanned page…';
+    ocrBadge = badge; setBadge(badge, 'Reading scanned page…');
     try {
       const vp = page.getViewport({ scale: OCR_S }), c = document.createElement('canvas');
       c.width = vp.width; c.height = vp.height;
@@ -174,26 +321,29 @@ function ocrPage(page, el, tl, n) {
       let words = data.words || (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words)));
       words = words.filter(w => w.text.trim() && w.confidence >= 30);
       ocrCache.set(n, words); apply(words); badge.remove();
-    } catch (e) { console.error(e); ocrWorker = null; badge.style.background = '#b3261e'; badge.textContent = 'OCR failed: ' + (e && e.message || e) + ' (needs internet; reopen the PDF to retry)'; }
+    } catch (e) {
+      console.error(e); ocrWorker = null;
+      setBadge(badge, 'OCR failed: ' + (e && e.message || e) + ' (needs internet; reopen the PDF to retry)', true);
+    }
     el._ocrPending = false;
   });
-  el._ocrPending = true;
 }
 
 function redraw(el) {
   const ink = el._ink; if (!ink) return;
   const ctx = ink.getContext('2d'), dpr = window.devicePixelRatio || 1;
-  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,ink.width,ink.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, ink.width, ink.height);
   ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 3;
   for (const s of strokes[el.dataset.n] || []) {
     ctx.strokeStyle = s.c; ctx.globalAlpha = .85; ctx.beginPath();
-    s.pts.forEach(([x,y],i) => i ? ctx.lineTo(x*scale, y*scale) : ctx.moveTo(x*scale, y*scale));
+    s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x * scale, y * scale) : ctx.moveTo(x * scale, y * scale));
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
 
 /* ---------- Pen tool ---------- */
+let lastStrokePage = 0;
 function attachPen(el, ink, n) {
   let drawing = false, pts = [];
   ink.addEventListener('pointerdown', e => {
@@ -203,23 +353,23 @@ function attachPen(el, ink, n) {
   });
   ink.addEventListener('pointermove', e => {
     if (!drawing) return;
-    const last = pts[pts.length-1];
-    if (Math.hypot(e.clientX-last[0], e.clientY-last[1]) < 1.5) return;
+    const last = pts[pts.length - 1];
+    if (Math.hypot(e.clientX - last[0], e.clientY - last[1]) < 1.5) return;
     pts.push([e.clientX, e.clientY]);
     const r = ink.getBoundingClientRect(), ctx = ink.getContext('2d');
     ctx.strokeStyle = color; ctx.globalAlpha = .85; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(last[0]-r.left, last[1]-r.top); ctx.lineTo(e.clientX-r.left, e.clientY-r.top); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(last[0] - r.left, last[1] - r.top); ctx.lineTo(e.clientX - r.left, e.clientY - r.top); ctx.stroke();
   });
   ink.addEventListener('pointerup', async e => {
     if (!drawing) return; drawing = false;
     if (pts.length < 3) return;
     const r = ink.getBoundingClientRect();
-    const stroke = { c: color, pts: pts.map(([x,y]) => [(x-r.left)/scale, (y-r.top)/scale]) };
+    const stroke = { c: color, pts: pts.map(([x, y]) => [(x - r.left) / scale, (y - r.top) / scale]) };
     (strokes[n] = strokes[n] || []).push(stroke);
-    stroke.page = n;
+    lastStrokePage = n;
     const text = textUnderStroke(el, pts);
-    if (!text && el._ocrPending) { showPop(e.clientX, e.clientY, '', 'This scanned page is still being read (OCR). Wait for the badge at the top-left of the page to disappear, then draw again.'); return; }
-    if (!text) { showPop(e.clientX, e.clientY, '', 'No text found under that line — try drawing closer to the words.'); return; }
+    if (!text && el._ocrPending) { showPop(e.clientX, e.clientY, '', 'This scanned page is still being read. Wait for the badge at its top-left to disappear, then draw again.'); return; }
+    if (!text) { showPop(e.clientX, e.clientY, '', 'No text found under that line. Try drawing closer to the words.'); return; }
     await lookup(text, e.clientX, e.clientY, stroke);
   });
 }
@@ -227,7 +377,7 @@ function attachPen(el, ink, n) {
 /* Find the characters the stroke runs under/through, expand to whole words. */
 function textUnderStroke(el, pts) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-  const bb = { l: Math.min(...xs)-6, r: Math.max(...xs)+6, t: Math.min(...ys)-30, b: Math.max(...ys)+12 };
+  const bb = { l: Math.min(...xs) - 6, r: Math.max(...xs) + 6, t: Math.min(...ys) - 30, b: Math.max(...ys) + 12 };
   const spans = [...el._tl.querySelectorAll('span')].filter(s => {
     const r = s.getBoundingClientRect();
     return r.right > bb.l && r.left < bb.r && r.bottom > bb.t && r.top < bb.b && s.firstChild && s.firstChild.nodeType === 3;
@@ -236,7 +386,7 @@ function textUnderStroke(el, pts) {
   spans.forEach((s, si) => {
     const node = s.firstChild, rg = document.createRange();
     for (let i = 0; i < node.length; i++) {
-      rg.setStart(node, i); rg.setEnd(node, i+1);
+      rg.setStart(node, i); rg.setEnd(node, i + 1);
       const r = rg.getBoundingClientRect();
       if (r.width) chars.push({ si, i, l: r.left, r: r.right, b: r.bottom, h: r.height || 10 });
     }
@@ -245,31 +395,31 @@ function textUnderStroke(el, pts) {
   for (const [px, py] of pts) {
     let best = null, bs = 1e9;
     for (const c of chars) {
-      if (px < c.l-2 || px > c.r+2) continue;
+      if (px < c.l - 2 || px > c.r + 2) continue;
       const sc = Math.abs(py - (c.b + 2));
       if (sc < bs) { bs = sc; best = c; }
     }
     if (!best || bs > best.h * 1.1) continue;
     for (const c of chars) {
-      if (px >= c.l-2 && px <= c.r+2 && Math.abs(c.b - best.b) < best.h * .5) picked.add(c);
+      if (px >= c.l - 2 && px <= c.r + 2 && Math.abs(c.b - best.b) < best.h * .5) picked.add(c);
     }
   }
   if (!picked.size) return '';
   const bySpan = {};
   picked.forEach(c => (bySpan[c.si] = bySpan[c.si] || new Set()).add(c.i));
   const parts = [];
-  Object.keys(bySpan).map(Number).sort((a,b) => a-b).forEach(si => {
+  Object.keys(bySpan).map(Number).sort((a, b) => a - b).forEach(si => {
     const t = spans[si].firstChild.data, set = bySpan[si];
     const keep = new Set(set);
     set.forEach(i => {            // expand to word boundaries
       if (/\s/.test(t[i])) return;
       let a = i, b = i;
-      while (a > 0 && !/\s/.test(t[a-1])) a--;
-      while (b < t.length-1 && !/\s/.test(t[b+1])) b++;
+      while (a > 0 && !/\s/.test(t[a - 1])) a--;
+      while (b < t.length - 1 && !/\s/.test(t[b + 1])) b++;
       for (let k = a; k <= b; k++) keep.add(k);
     });
-    const idx = [...keep].sort((a,b) => a-b);
-    parts.push(idx.map((k, j) => (j && k !== idx[j-1]+1 ? ' ' : '') + t[k]).join(''));
+    const idx = [...keep].sort((a, b) => a - b);
+    parts.push(idx.map((k, j) => (j && k !== idx[j - 1] + 1 ? ' ' : '') + t[k]).join(''));
   });
   return parts.join(' ').replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.!?)"']+$/gu, '').trim();
 }
@@ -277,9 +427,8 @@ function textUnderStroke(el, pts) {
 /* ---------- Select tool ---------- */
 viewer.addEventListener('mouseup', async e => {
   if (tool !== 'select') return;
-  const sel = window.getSelection(), t = sel.toString().replace(/\s+/g, ' ').trim();
-  if (!t) return;
-  await lookup(t, e.clientX, e.clientY);
+  const t = window.getSelection().toString().replace(/\s+/g, ' ').trim();
+  if (t) await lookup(t, e.clientX, e.clientY);
 });
 
 /* ---------- Translation ---------- */
@@ -289,7 +438,7 @@ async function translate(text) {
   try {
     const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&dt=bd&q=' + encodeURIComponent(text));
     const j = await r.json();
-    out = { bn: j[0].map(x => x[0]).join(''), alt: (j[1] || []).map(g => g[0] + ': ' + g[1].slice(0, 5).join(', ')) };
+    out = { bn: j[0].map(x => x[0]).join(''), alt: (j[1] || []).map(g => [g[0], g[1].slice(0, 5).join(', ')]) };
   } catch (e) {
     try {
       const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|bn&q=' + encodeURIComponent(text));
@@ -303,7 +452,7 @@ async function translate(text) {
 
 async function lookup(text, x, y, stroke) {
   if (text.length > 1500) text = text.slice(0, 1500);
-  showPop(x, y, text, 'Translating…');
+  showPop(x, y, text, 'Translating…', [], true);
   const res = await translate(text);
   if (!res) { showPop(x, y, text, 'Could not reach the translation service. Check your internet connection.'); return; }
   if (stroke) { stroke.en = text; stroke.bn = res.bn; }
@@ -311,20 +460,23 @@ async function lookup(text, x, y, stroke) {
   addVocab(text, res.bn);
 }
 
-function showPop(x, y, en, bn, alt = []) {
+function showPop(x, y, en, bn, alt = [], loading = false) {
   pop.innerHTML = '';
-  const mk = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; return d; };
-  if (en) pop.appendChild(mk('en', en));
-  pop.appendChild(mk('bn', bn));
-  alt.forEach(a => pop.appendChild(mk('alt', a)));
-  if (en) {
-    const row = document.createElement('div'); row.className = 'row';
-    const sp = document.createElement('button'); sp.textContent = '🔊 Listen';
+  const mk = (tag, cls, txt) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; return d; };
+  const hd = mk('div', 'hd'); hd.append(mk('span', '', 'English → বাংলা'));
+  const x1 = mk('button'); x1.innerHTML = icon('x'); x1.setAttribute('aria-label', 'Close'); x1.onclick = hidePop; hd.append(x1);
+  const bd = mk('div', 'bd');
+  if (en) bd.append(mk('div', 'en', en));
+  bd.append(mk('div', 'bn' + (loading ? ' load' : ''), bn));
+  alt.forEach(([pos, words]) => { const a = mk('div', 'alt'); a.append(mk('b', '', pos + ': '), document.createTextNode(words)); bd.append(a); });
+  pop.append(hd, bd);
+  if (en && !loading) {
+    const ft = mk('div', 'ft');
+    const sp = mk('button'); sp.innerHTML = icon('vol') + 'Listen';
     sp.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(en); u.lang = 'en-US'; speechSynthesis.speak(u); };
-    const cp = document.createElement('button'); cp.textContent = 'Copy Bangla';
-    cp.onclick = () => navigator.clipboard.writeText(bn);
-    const cl = document.createElement('button'); cl.textContent = 'Close'; cl.onclick = hidePop;
-    row.append(sp, cp, cl); pop.appendChild(row);
+    const cp = mk('button'); cp.innerHTML = icon('copy') + 'Copy Bangla';
+    cp.onclick = () => { navigator.clipboard.writeText(bn).then(() => toast('Copied')); };
+    ft.append(sp, cp); pop.append(ft);
   }
   pop.style.display = 'block';
   const w = pop.offsetWidth, h = pop.offsetHeight;
@@ -334,7 +486,7 @@ function showPop(x, y, en, bn, alt = []) {
 function hidePop() { pop.style.display = 'none'; }
 document.addEventListener('pointerdown', e => { if (!pop.contains(e.target) && !e.target.classList.contains('ink')) hidePop(); });
 
-/* ---------- Word list ---------- */
+/* ---------- Saved words ---------- */
 function addVocab(en, bn) {
   const k = en.toLowerCase();
   vocab = vocab.filter(v => v.en.toLowerCase() !== k);
@@ -343,52 +495,64 @@ function addVocab(en, bn) {
 }
 function renderVocab() {
   const box = $('#vocab'); box.innerHTML = '';
+  $('#vc').textContent = vocab.length || '';
+  if (!vocab.length) { box.innerHTML = '<div class="vempty">Words and phrases you look up are saved here automatically.</div>'; return; }
   vocab.forEach((v, i) => {
     const d = document.createElement('div'); d.className = 'v';
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕';
+    const x = document.createElement('button'); x.className = 'x'; x.innerHTML = icon('x'); x.setAttribute('aria-label', 'Remove');
     x.onclick = () => { vocab.splice(i, 1); saveVocab(); renderVocab(); };
     const b = document.createElement('b'); b.textContent = v.en;
     const bn = document.createElement('div'); bn.className = 'bn'; bn.textContent = v.bn;
     d.append(x, b, bn); box.appendChild(d);
   });
-  if (!vocab.length) box.innerHTML = '<div class="v" style="color:var(--muted)">Words you look up are saved here.</div>';
 }
 $('#vtog').onclick = () => $('#side').classList.toggle('show');
-$('#wipe').onclick = () => { if (confirm('Clear the whole word list?')) { vocab = []; saveVocab(); renderVocab(); } };
+$('#vclose').onclick = () => $('#side').classList.remove('show');
+$('#wipe').onclick = () => { if (vocab.length && confirm('Remove all saved words?')) { vocab = []; saveVocab(); renderVocab(); } };
 $('#csv').onclick = () => {
+  if (!vocab.length) return toast('Nothing to export yet');
   const q = s => '"' + s.replace(/"/g, '""') + '"';
   const blob = new Blob(['﻿English,Bangla\n' + vocab.map(v => q(v.en) + ',' + q(v.bn)).join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-words.csv'; a.click();
 };
 renderVocab();
 
-/* ---------- Toolbar ---------- */
+/* ---------- Toolbar & page navigation ---------- */
 function setTool(t) {
   tool = t; document.body.classList.toggle('pen', t === 'pen');
   $('#tPen').classList.toggle('on', t === 'pen'); $('#tSel').classList.toggle('on', t === 'select');
 }
 $('#tPen').onclick = () => setTool('pen'); $('#tSel').onclick = () => setTool('select');
 document.querySelectorAll('.sw').forEach(b => b.onclick = () => {
-  color = b.dataset.c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+  color = b.dataset.c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); setTool('pen');
 });
 function undo() {
   if (!lastStrokePage) return;
   const a = strokes[lastStrokePage]; if (a && a.length) a.pop();
-  redraw(pageEls[lastStrokePage-1]);
+  redraw(pageEls[lastStrokePage - 1]);
 }
-let lastStrokePage = 0;
-document.addEventListener('pointerup', e => { const p = e.target.closest && e.target.closest('.page'); if (p && tool === 'pen') lastStrokePage = +p.dataset.n; });
 $('#undo').onclick = undo;
 $('#clear').onclick = () => { strokes = {}; pageEls.forEach(redraw); hidePop(); };
 function zoom(d) {
-  scale = Math.min(3, Math.max(.6, +(scale + d).toFixed(2))); $('#zv').textContent = Math.round(scale*100) + '%';
+  scale = Math.min(3, Math.max(.6, +(scale + d).toFixed(2))); $('#zv').textContent = Math.round(scale * 100) + '%';
   if (pdf) buildPages();
 }
 $('#zin').onclick = () => zoom(.15); $('#zout').onclick = () => zoom(-.15);
+
+function curPage() {
+  const mid = viewer.getBoundingClientRect().top + viewer.clientHeight / 3;
+  let cur = 1; pageEls.forEach((p, i) => { if (p.getBoundingClientRect().top <= mid) cur = i + 1; });
+  return cur;
+}
+function updatePill() { if (pdf) $('#pTxt').textContent = 'Page ' + curPage() + ' / ' + pdf.numPages; }
+viewer.addEventListener('scroll', updatePill, { passive: true });
+const goPage = d => { const p = pageEls[Math.min(pageEls.length, Math.max(1, curPage() + d)) - 1]; if (p) p.scrollIntoView(); };
+$('#pPrev').onclick = () => goPage(-1); $('#pNext').onclick = () => goPage(1);
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') hidePop();
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-  else if (!e.ctrlKey && !e.metaKey) { if (e.key === 'p') setTool('pen'); if (e.key === 's') setTool('select'); }
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey) { if (e.key === 'p') setTool('pen'); if (e.key === 's') setTool('select'); }
 });
 </script>
 </body>
