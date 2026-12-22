@@ -2,7 +2,9 @@
 
 Underline any English word, phrase or sentence in a PDF with your mouse (like a pen) and instantly see its **Bangla meaning**. Built for learning: every lookup is saved to a word list you can export.
 
-**Live app:** [PenTranslate](https://github.io)
+**Live app:** <https://shiva-prasad-sarkar.github.io/pentranslate/>
+
+
 
 
 ## Features
