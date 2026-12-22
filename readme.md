@@ -2,7 +2,8 @@
 
 Underline any English word, phrase or sentence in a PDF with your mouse (like a pen) and instantly see its **Bangla meaning**. Built for learning: every lookup is saved to a word list you can export.
 
-**Live app:** https://<your-github-username>.github.io/pentranslate/
+**Live app:** [PenTranslate](https://github.io)
+
 
 ## Features
 
@@ -35,12 +36,6 @@ Open the live app (or `index.html` locally), then drop in a PDF. Pick the pen (`
 - Needs an internet connection (PDF.js, Tesseract.js and translation are loaded from CDNs).
 - OCR takes a few seconds per page and depends on scan quality. Wait for the "Reading scanned page" badge to disappear before drawing.
 - The translation endpoint is unofficial and free; it may be rate-limited or change. For heavy or commercial use, swap in the official Cloud Translation API.
-
-## Deploy on GitHub Pages
-
-1. Push this folder to a GitHub repository.
-2. **Settings → Pages → Build and deployment**: Source = *Deploy from a branch*, Branch = `main` / `(root)`.
-3. Wait a minute; your app is live at `https://<username>.github.io/<repo>/`.
 
 ## Tech
 
